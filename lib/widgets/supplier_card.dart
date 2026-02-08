@@ -172,20 +172,7 @@ class SupplierCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: (supplier.photoUrl?.isNotEmpty ?? false)
-            ? Image.network(
-                supplier.photoUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  print('❌ Erreur chargement image: ${supplier.photoUrl}');
-                  return _buildPlaceholder();
-                },
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return _buildPlaceholder();
-                },
-              )
-            : _buildPlaceholder(),
+        child: _buildPlaceholder(),
       ),
     );
   }

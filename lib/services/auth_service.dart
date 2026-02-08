@@ -34,17 +34,48 @@ class AuthService {
 
       print('✅ Compte Firebase créé: ${result.user?.uid}');
 
-      // Créer le document utilisateur dans Firestore
+      // ✨ NOUVEAU: Créer le document utilisateur avec roles array
       await _firestore.collection('users').doc(result.user!.uid).set({
         'email': email,
         'name': name,
         'phone': phone,
-        'role': role,
+        'roles': [role], // ⭐ Array pour permettre dual role
+        'currentRole': role, // Role actif
         'createdAt': FieldValue.serverTimestamp(),
         'location': location,
+        'profileCompleted': true,
       });
 
-      print('✅ Document utilisateur créé dans Firestore');
+      print('✅ Document utilisateur créé dans Firestore avec role: $role');
+
+      // 🏪 Si c'est un fournisseur, créer son profil fournisseur
+      if (role == 'supplier') {
+        final supplierId = _firestore.collection('suppliers').doc().id;
+        await _firestore.collection('suppliers').doc(supplierId).set({
+          'userId': result.user!.uid,
+          'businessName': name,
+          'ownerName': name,
+          'email': email,
+          'phone': phone,
+          'location': location ??
+              {
+                'address': '',
+                'latitude': 0.0,
+                'longitude': 0.0,
+                'city': '',
+                'zone': '',
+              },
+          'businessType': 'shop',
+          'verified': false,
+          'totalProducts': 0,
+          'totalViews': 0,
+          'rating': 0.0,
+          'createdAt': FieldValue.serverTimestamp(),
+          'isActive': true,
+        });
+        print('🏪 Profil fournisseur créé: $supplierId');
+      }
+
       return null; // null = succès (pas d'erreur)
     } on FirebaseAuthException catch (e) {
       print('❌ Erreur Firebase Auth: ${e.code}');
@@ -107,12 +138,10 @@ class AuthService {
   // RÉCUPÉRER LES DONNÉES UTILISATEUR
   Future<UserModel?> getUserData(String uid) async {
     try {
-      print('📥 Récupération données utilisateur: $uid');
+      print('🔥 Récupération données utilisateur: $uid');
 
-      DocumentSnapshot doc = await _firestore
-          .collection('users')
-          .doc(uid)
-          .get();
+      DocumentSnapshot doc =
+          await _firestore.collection('users').doc(uid).get();
 
       if (!doc.exists) {
         print('❌ Utilisateur non trouvé');
@@ -127,21 +156,155 @@ class AuthService {
     }
   }
 
+  // ✨ NOUVEAU: Ajouter un rôle supplémentaire à un utilisateur
+  Future<String?> addRole(String uid, String newRole) async {
+    try {
+      print('➕ Ajout rôle $newRole pour $uid');
+
+      DocumentSnapshot doc =
+          await _firestore.collection('users').doc(uid).get();
+
+      if (!doc.exists) {
+        return 'Utilisateur non trouvé';
+      }
+
+      Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+      List<String> roles = List<String>.from(data['roles'] ?? []);
+
+      if (roles.contains(newRole)) {
+        return 'Rôle déjà ajouté';
+      }
+
+      roles.add(newRole);
+
+      await _firestore.collection('users').doc(uid).update({
+        'roles': roles,
+      });
+
+      print('✅ Rôle ajouté avec succès');
+      return null;
+    } catch (e) {
+      print('❌ Erreur ajout rôle: $e');
+      return 'Erreur lors de l\'ajout du rôle';
+    }
+  }
+
+  // ✨ NOUVEAU: Changer le rôle actif de l'utilisateur
+  Future<String?> switchRole(String uid, String newActiveRole) async {
+    try {
+      print('🔄 Changement de rôle actif vers: $newActiveRole');
+
+      DocumentSnapshot doc =
+          await _firestore.collection('users').doc(uid).get();
+
+      if (!doc.exists) {
+        return 'Utilisateur non trouvé';
+      }
+
+      Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+      List<String> roles = List<String>.from(data['roles'] ?? []);
+
+      if (!roles.contains(newActiveRole)) {
+        return 'Vous n\'avez pas accès à ce rôle';
+      }
+
+      await _firestore.collection('users').doc(uid).update({
+        'currentRole': newActiveRole,
+      });
+
+      print('✅ Rôle actif changé avec succès');
+      return null;
+    } catch (e) {
+      print('❌ Erreur changement rôle: $e');
+      return 'Erreur lors du changement de rôle';
+    }
+  }
+
   // VÉRIFIER LE RÔLE DE L'UTILISATEUR
   Future<String?> getUserRole(String uid) async {
     try {
-      DocumentSnapshot doc = await _firestore
-          .collection('users')
-          .doc(uid)
-          .get();
+      DocumentSnapshot doc =
+          await _firestore.collection('users').doc(uid).get();
 
       if (!doc.exists) return null;
 
       Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-      return data['role'];
+      return data['currentRole'] ??
+          data['role']; // Fallback to 'role' for old users
     } catch (e) {
       print('❌ Erreur récupération rôle: $e');
       return null;
+    }
+  }
+
+  // ✨ NOUVEAU: Vérifier si l'utilisateur a un rôle spécifique
+  Future<bool> hasRole(String uid, String role) async {
+    try {
+      DocumentSnapshot doc =
+          await _firestore.collection('users').doc(uid).get();
+
+      if (!doc.exists) return false;
+
+      Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+      List<String> roles = List<String>.from(data['roles'] ?? []);
+
+      return roles.contains(role);
+    } catch (e) {
+      print('❌ Erreur vérification rôle: $e');
+      return false;
+    }
+  }
+
+  // 🏪 CRÉER OU VÉRIFIER LE PROFIL SUPPLIER
+  Future<void> ensureSupplierProfileExists(
+      String uid, String name, String email, String phone,
+      {Map<String, dynamic>? location}) async {
+    try {
+      print('🔍 Vérification profil supplier pour: $uid');
+
+      // Vérifier si un profil supplier existe déjà
+      final supplierDocs = await _firestore
+          .collection('suppliers')
+          .where('userId', isEqualTo: uid)
+          .limit(1)
+          .get();
+
+      if (supplierDocs.docs.isNotEmpty) {
+        print('✅ Profil supplier existe déjà');
+        return;
+      }
+
+      // Créer le profil supplier
+      print('➕ Création du profil supplier manquant...');
+      final supplierId = _firestore.collection('suppliers').doc().id;
+
+      await _firestore.collection('suppliers').doc(supplierId).set({
+        'userId': uid,
+        'businessName': name,
+        'ownerName': name,
+        'email': email,
+        'phone': phone,
+        'location': location ??
+            {
+              'address': '',
+              'latitude': 0.0,
+              'longitude': 0.0,
+              'city': '',
+              'zone': '',
+            },
+        'businessType': 'shop',
+        'verified': false,
+        'totalProducts': 0,
+        'totalViews': 0,
+        'rating': 0.0,
+        'createdAt': FieldValue.serverTimestamp(),
+        'isActive': true,
+      });
+
+      print('🏪 Profil supplier créé: $supplierId');
+    } catch (e) {
+      print('❌ Erreur création profil supplier: $e');
+      // Ne pas lancer l'erreur - l'utilisateur peut quand même se connecter
     }
   }
 

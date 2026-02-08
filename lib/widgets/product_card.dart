@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../config/theme.dart';
 import '../config/constants.dart';
 import '../models/product_model.dart';
+import '../utils/product_icons_helper.dart';
 
 class ProductCard extends StatelessWidget {
   final ProductModel product;
@@ -111,39 +111,34 @@ class ProductCard extends StatelessWidget {
   }
 
   Widget _buildImage() {
-    if (product.imageUrl.isEmpty || product.imageUrl == 'placeholder') {
-      return Container(
-        height: 120,
-        color: AppTheme.backgroundColor,
-        child: const Center(
-          child: Icon(
-            Icons.shopping_basket,
-            size: 48,
-            color: AppTheme.textLight,
-          ),
-        ),
-      );
-    }
-
-    return CachedNetworkImage(
-      imageUrl: product.imageUrl,
+    // ✅ TOUJOURS afficher icône + emoji, pas d'images réelles
+    return Container(
       height: 120,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      placeholder: (context, url) => Container(
-        height: 120,
-        color: AppTheme.backgroundColor,
-        child: const Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryOrange),
-          ),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            ProductIcons.getCategoryColor(product.category).withOpacity(0.2),
+            ProductIcons.getCategoryColor(product.category).withOpacity(0.05),
+          ],
         ),
       ),
-      errorWidget: (context, url, error) => Container(
-        height: 120,
-        color: AppTheme.backgroundColor,
-        child: const Center(
-          child: Icon(Icons.broken_image, size: 48, color: AppTheme.textLight),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              ProductIcons.getIcon(product.name, category: product.category),
+              size: 48,
+              color: ProductIcons.getCategoryColor(product.category),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ProductIcons.getEmoji(product.name, category: product.category),
+              style: const TextStyle(fontSize: 24),
+            ),
+          ],
         ),
       ),
     );

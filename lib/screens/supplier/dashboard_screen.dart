@@ -5,6 +5,9 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../../utils/helpers.dart';
+import 'products_list_screen.dart';
+import 'notifications_screen.dart';
+import 'supplier_profile_screen.dart';
 
 /// 📊 DASHBOARD FOURNISSEUR
 /// Affiche les stats et produits récents du fournisseur
@@ -26,14 +29,24 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   bool isLoading = true;
   String? errorMessage;
 
+  // Navigation
+  int _selectedIndex = 0;
+  late PageController _pageController;
+
   @override
   void initState() {
     super.initState();
     print('🚀 Initialisation SupplierDashboardScreen');
+    _pageController = PageController();
     _loadDashboardData();
   }
 
-  /// Charge les données du dashboard
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadDashboardData() async {
     print('📊 Chargement données dashboard...');
 
@@ -124,8 +137,8 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text('Tableau de bord'),
-        backgroundColor: const Color(0xFFFF6B35),
+        title: const Text('Dashboard Fournisseur'),
+        backgroundColor: Colors.green.shade700,
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -134,20 +147,78 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
             onPressed: _loadDashboardData,
             tooltip: 'Actualiser',
           ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              final authProvider =
+                  Provider.of<AuthProvider>(context, listen: false);
+              authProvider.signOut();
+              Navigator.of(context).pushReplacementNamed('/role-selection');
+            },
+            tooltip: 'Déconnexion',
+          ),
         ],
       ),
-      body: _buildBody(),
+      body: PageView(
+        controller: _pageController,
+        onPageChanged: (index) {
+          setState(() => _selectedIndex = index);
+        },
+        children: [
+          // Page 0: Dashboard Stats
+          _buildBody(),
+          // Page 1: Mes Produits
+          const ProductsListScreen(),
+          // Page 2: Notifications
+          const NotificationsScreen(),
+          // Page 3: Profil
+          const SupplierProfileScreen(),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           print('➕ Bouton Ajouter produit');
           Navigator.pushNamed(context, '/supplier-add-product');
         },
-        backgroundColor: const Color(0xFFFF6B35),
+        backgroundColor: Colors.green.shade700,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text(
           'Ajouter produit',
           style: TextStyle(color: Colors.white),
         ),
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        selectedItemColor: Colors.green.shade700,
+        unselectedItemColor: Colors.grey.shade400,
+        currentIndex: _selectedIndex,
+        onTap: (index) {
+          setState(() => _selectedIndex = index);
+          _pageController.animateToPage(
+            index,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+          );
+        },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.dashboard),
+            label: 'Dashboard',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.inventory_2),
+            label: 'Mes Produits',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.notifications),
+            label: 'Notifications',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Profil',
+          ),
+        ],
       ),
     );
   }
@@ -225,15 +296,15 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF6B35), Color(0xFFFF8C5A)],
+        gradient: LinearGradient(
+          colors: [Colors.green.shade700, Colors.green.shade500],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFF6B35).withOpacity(0.3),
+            color: Colors.green.shade700.withOpacity(0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -243,7 +314,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            '👋 Bonjour,',
+            '🏪 Bienvenue Fournisseur,',
             style: TextStyle(color: Colors.white70, fontSize: 16),
           ),
           const SizedBox(height: 4),
@@ -296,7 +367,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
           icon: Icons.attach_money,
           title: 'Prix moyen',
           value: '${averagePrice.toStringAsFixed(0)} F',
-          color: const Color(0xFFFF6B35),
+          color: Colors.green.shade700,
         ),
       ],
     );
@@ -418,7 +489,8 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
           stream: FirebaseFirestore.instance
               .collection('supplier_products')
               .where('supplierId', isEqualTo: supplierId)
-              .orderBy('lastUpdated', descending: true)
+              // TODO: Décommenter après création de l'index Firestore
+              // .orderBy('lastUpdated', descending: true)
               .limit(5)
               .snapshots(),
           builder: (context, productsSnapshot) {

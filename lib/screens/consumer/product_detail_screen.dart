@@ -11,6 +11,7 @@ import '../../services/database_service.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../../widgets/price_comparison_table.dart';
+import '../../utils/product_icons_helper.dart';
 
 /// Écran détails d'un produit
 /// Image + Infos + Comparaison prix fournisseurs
@@ -67,7 +68,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       print('✅ ${_supplierProducts.length} fournisseurs pour ce produit');
 
       // Charger les données complètes des fournisseurs
-      print('📥 Chargement données fournisseurs...');
+      print('🔥 Chargement données fournisseurs...');
       _suppliersMap = {};
       for (var supplierProduct in _supplierProducts) {
         final supplier = await _db.getSupplier(supplierProduct.supplierId);
@@ -97,18 +98,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   void _onSupplierTap(String supplierId) {
-    print('🏪 Fournisseur sélectionné: $supplierId');
-    // TODO: Navigation vers détails fournisseur
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Détails fournisseur à venir')),
+    print('🪐 Fournisseur sélectionné: $supplierId');
+
+    // Redirection vers la carte avec focus sur le fournisseur
+    Navigator.of(context).pushNamed(
+      '/consumer/map',
+      arguments: {'supplierId': supplierId},
     );
   }
 
   void _onShowOnMap() {
     print('🗺️ Afficher sur la carte');
-    Navigator.of(
-      context,
-    ).pushNamed('/consumer/map', arguments: {'productId': widget.productId});
+    Navigator.of(context).pushNamed(
+      '/consumer/map',
+      arguments: {'productId': widget.productId},
+    );
   }
 
   @override
@@ -137,16 +141,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       backgroundColor: AppTheme.background,
       body: CustomScrollView(
         slivers: [
-          // AppBar avec image
-          _buildAppBar(),
+          // AppBar avec image moderne
+          _buildModernAppBar(),
 
           // Contenu
           SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Infos produit
-                _buildProductInfo(),
+                // Infos produit modernisées
+                _buildModernProductInfo(),
 
                 const SizedBox(height: 24),
 
@@ -160,143 +164,220 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
       ),
 
-      // Bouton "Voir sur la carte"
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _onShowOnMap,
-        backgroundColor: AppTheme.primaryColor,
-        icon: const Icon(Icons.map, color: Colors.white),
-        label: const Text(
-          'Voir sur la carte',
-          style: TextStyle(color: Colors.white),
-        ),
-      ),
+      // Bouton moderne "Voir sur la carte"
+      floatingActionButton: _supplierProducts.isNotEmpty
+          ? FloatingActionButton.extended(
+              onPressed: _onShowOnMap,
+              backgroundColor: AppTheme.primaryOrange,
+              elevation: 4,
+              icon: const Icon(Icons.map, color: Colors.white),
+              label: const Text(
+                'Voir sur la carte',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            )
+          : null,
     );
   }
 
-  Widget _buildAppBar() {
+  Widget _buildModernAppBar() {
     return SliverAppBar(
-      expandedHeight: 300,
+      expandedHeight: 320,
       pinned: true,
       backgroundColor: Colors.white,
-      leading: IconButton(
-        icon: Container(
-          padding: const EdgeInsets.all(8),
+      elevation: 0,
+      leading: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 8,
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: const Icon(Icons.arrow_back, color: AppTheme.textDark),
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back, color: AppTheme.textDark),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
-        onPressed: () => Navigator.of(context).pop(),
       ),
       flexibleSpace: FlexibleSpaceBar(
-        background: _product!.imageUrl.isNotEmpty
-            ? Image.network(
-                _product!.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  print('❌ Erreur chargement image: ${_product!.imageUrl}');
-                  return _buildImagePlaceholder();
-                },
-              )
-            : _buildImagePlaceholder(),
-      ),
-    );
-  }
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            // ✅ TOUJOURS afficher icône (pas d'image réseau)
+            _buildModernImagePlaceholder(),
 
-  Widget _buildImagePlaceholder() {
-    return Container(
-      color: AppTheme.primaryColor.withValues(alpha: 0.1),
-      child: Center(
-        child: Icon(
-          AppCategories.getIcon(_product!.category),
-          size: 100,
-          color: AppTheme.primaryColor,
+            // Gradient overlay pour meilleure lisibilité
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withOpacity(0.3),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildProductInfo() {
+  Widget _buildModernImagePlaceholder() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            ProductIcons.getCategoryColor(_product!.category).withOpacity(0.3),
+            ProductIcons.getCategoryColor(_product!.category).withOpacity(0.1),
+          ],
+        ),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              ProductIcons.getIcon(_product!.name,
+                  category: _product!.category),
+              size: 120,
+              color: Colors.white.withOpacity(0.9),
+            ),
+            SizedBox(height: 20),
+            Text(
+              ProductIcons.getEmoji(_product!.name,
+                  category: _product!.category),
+              style: TextStyle(fontSize: 80),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModernProductInfo() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
+          topLeft: Radius.circular(28),
+          topRight: Radius.circular(28),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Catégorie
+          // Catégorie moderne
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              _product!.category,
-              style: const TextStyle(
-                color: AppTheme.primaryColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.primaryOrange.withOpacity(0.15),
+                  AppTheme.primaryOrange.withOpacity(0.05),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppTheme.primaryOrange.withOpacity(0.3),
+                width: 1.5,
               ),
             ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  AppCategories.getIcon(_product!.category),
+                  size: 16,
+                  color: AppTheme.primaryOrange,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _product!.category,
+                  style: const TextStyle(
+                    color: AppTheme.primaryOrange,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
           // Nom produit
           Text(
             _product!.name,
             style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
               color: AppTheme.textDark,
+              height: 1.2,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-          // Unité
-          Row(
-            children: [
-              Icon(
-                Icons.scale_outlined,
-                size: 18,
-                color: AppTheme.textDark.withValues(alpha: 0.6),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Vendu au ${_product!.unit}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.textDark.withValues(alpha: 0.6),
+          // Unité avec icône
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.background,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.balance_outlined,
+                  size: 18,
+                  color: AppTheme.textLight,
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Text(
+                  'Vendu au ${_product!.unit}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppTheme.textLight,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
-          // Stats
+          // Stats modernes
           Row(
             children: [
-              _buildStatChip(
-                Icons.store,
-                '${_supplierProducts.length} fournisseurs',
+              _buildModernStatChip(
+                Icons.store_outlined,
+                '${_supplierProducts.length}',
+                'fournisseurs',
+                AppTheme.primaryOrange,
               ),
               const SizedBox(width: 12),
               if (_supplierProducts.isNotEmpty)
-                _buildStatChip(
-                  Icons.local_offer,
-                  'À partir de ${_getMinPrice()} FCFA',
+                _buildModernStatChip(
+                  Icons.sell_outlined,
+                  '${_getMinPrice()} FCFA',
+                  'minimum',
+                  AppTheme.successGreen,
                 ),
             ],
           ),
@@ -305,27 +386,46 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildStatChip(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppTheme.background,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: AppTheme.primaryColor),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textDark,
-            ),
+  Widget _buildModernStatChip(
+    IconData icon,
+    String value,
+    String label,
+    Color color,
+  ) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: color.withOpacity(0.2),
+            width: 1.5,
           ),
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: color.withOpacity(0.7),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -333,30 +433,47 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _buildPriceComparisonSection() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Comparaison des prix',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textDark,
-            ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryOrange.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.compare_arrows,
+                  color: AppTheme.primaryOrange,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Comparaison des prix',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.textDark,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           if (_supplierProducts.isEmpty)
             const EmptyStateWidget(
               icon: Icons.store_outlined,

@@ -66,12 +66,12 @@ class _LoginScreenState extends State<LoginScreen> {
         throw Exception('Utilisateur non trouvé après connexion');
       }
 
-      print('✅ Connexion réussie: ${user.email} (role: ${user.role})');
+      print('✅ Connexion réussie: ${user.email} (role: ${user.currentRole})');
 
       // Navigation selon le rôle
-      if (user.role == 'consumer') {
+      if (user.currentRole == 'consumer') {
         Navigator.of(context).pushReplacementNamed('/consumer/home');
-      } else if (user.role == 'supplier') {
+      } else if (user.currentRole == 'supplier') {
         Navigator.of(context).pushReplacementNamed('/supplier/dashboard');
       }
     } catch (e) {

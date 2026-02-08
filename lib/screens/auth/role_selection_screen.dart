@@ -68,7 +68,7 @@ class RoleSelectionScreen extends StatelessWidget {
                   print('👤 Rôle sélectionné: Consommateur');
                   Navigator.of(
                     context,
-                  ).pushNamed('/login', arguments: {'role': 'consumer'});
+                  ).pushNamed('/auth-entry', arguments: {'role': 'consumer'});
                 },
               ),
               const SizedBox(height: 20),
@@ -83,7 +83,7 @@ class RoleSelectionScreen extends StatelessWidget {
                   print('🏪 Rôle sélectionné: Fournisseur');
                   Navigator.of(
                     context,
-                  ).pushNamed('/login', arguments: {'role': 'supplier'});
+                  ).pushNamed('/auth-entry', arguments: {'role': 'supplier'});
                 },
               ),
 

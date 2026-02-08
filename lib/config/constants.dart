@@ -54,8 +54,8 @@ class AppConstants {
   static const int outOfStockThreshold = 0;
 
   // Configuration Google Maps
-  static const double defaultLatitude = 12.3714; // Centre Ouagadougou
-  static const double defaultLongitude = -1.5197;
+  static const double defaultLatitude = 12.3657;
+  static const double defaultLongitude = -1.5339;
   static const double defaultZoom = 12.0;
 
   // Messages d'erreur

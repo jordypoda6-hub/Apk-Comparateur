@@ -14,14 +14,11 @@ class DatabaseService {
     try {
       print('📥 Récupération de tous les produits...');
 
-      QuerySnapshot snapshot = await _firestore
-          .collection('products')
-          .orderBy('name')
-          .get();
+      QuerySnapshot snapshot =
+          await _firestore.collection('products').orderBy('name').get();
 
-      List<ProductModel> products = snapshot.docs
-          .map((doc) => ProductModel.fromFirestore(doc))
-          .toList();
+      List<ProductModel> products =
+          snapshot.docs.map((doc) => ProductModel.fromFirestore(doc)).toList();
 
       print('✅ ${products.length} produits récupérés');
       return products;
@@ -65,9 +62,8 @@ class DatabaseService {
           .where('category', isEqualTo: category)
           .get();
 
-      List<ProductModel> products = snapshot.docs
-          .map((doc) => ProductModel.fromFirestore(doc))
-          .toList();
+      List<ProductModel> products =
+          snapshot.docs.map((doc) => ProductModel.fromFirestore(doc)).toList();
 
       print('✅ ${products.length} produits dans $category');
       return products;
@@ -114,9 +110,8 @@ class DatabaseService {
           .where('verified', isEqualTo: true)
           .get();
 
-      List<SupplierModel> suppliers = snapshot.docs
-          .map((doc) => SupplierModel.fromFirestore(doc))
-          .toList();
+      List<SupplierModel> suppliers =
+          snapshot.docs.map((doc) => SupplierModel.fromFirestore(doc)).toList();
 
       print('✅ ${suppliers.length} fournisseurs récupérés');
       return suppliers;
@@ -131,10 +126,8 @@ class DatabaseService {
     try {
       print('📥 Récupération fournisseur: $supplierId');
 
-      DocumentSnapshot doc = await _firestore
-          .collection('suppliers')
-          .doc(supplierId)
-          .get();
+      DocumentSnapshot doc =
+          await _firestore.collection('suppliers').doc(supplierId).get();
 
       if (!doc.exists) {
         print('❌ Fournisseur non trouvé');
@@ -296,12 +289,24 @@ class DatabaseService {
 
   // ==================== INITIALISATION ====================
 
-  /// Initialiser la base de données avec le seed data (clear et reseed)
-  Future<void> initializeSeedData() async {
+  /// Initialiser la base de données avec le seed data.
+  /// Si [force] vaut false, on saute le reseed si des fournisseurs existent déjà.
+  Future<void> initializeSeedData({bool force = false}) async {
     try {
+      if (!force) {
+        // Vérifier si la DB contient déjà des fournisseurs
+        final existing =
+            await _firestore.collection('suppliers').limit(1).get();
+        if (existing.docs.isNotEmpty) {
+          print(
+              "ℹ️ Seed data détecté, saut du reseed (utilisez force:true pour forcer le reseed).");
+          return;
+        }
+      }
+
       print('🔄 Réinitialisation de la base de données...');
 
-      // Toujours clear et reseed pour éviter les données stale
+      // Clear + reseed
       await SeedData.clearSeedData();
       await SeedData.seedSuppliers();
 

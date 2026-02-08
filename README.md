@@ -14,3 +14,10 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Seed data and reseed behavior
+
+Par défaut l'application ne ré-exécute pas le reseed à chaque lancement pour
+éviter d'alourdir le démarrage. Si vous avez besoin de forcer le reseed (p.ex.
+pour du débogage), définissez la clé SharedPreferences `forceReseed` à `true`
+ou appelez directement `DatabaseService().initializeSeedData(force: true)`.

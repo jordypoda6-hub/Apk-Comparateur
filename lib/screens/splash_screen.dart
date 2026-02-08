@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../services/database_service.dart';
+import '../providers/auth_provider.dart';
 
 /// Écran de démarrage (Splash Screen)
 /// Affiche le logo pendant 2 secondes puis redirige vers onboarding ou home
@@ -49,20 +51,44 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     try {
-      // Initialiser la base de données avec seed data si vide
-      final db = DatabaseService();
-      await db.initializeSeedData();
-
-      // Vérifier si l'utilisateur a déjà vu l'onboarding
+      // Initialiser la base de données avec seed data si vide (option 'forceReseed' dans prefs)
       final prefs = await SharedPreferences.getInstance();
-      final hasSeenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
+      final forceReseed = prefs.getBool('forceReseed') ?? false;
+      final db = DatabaseService();
+      await db.initializeSeedData(force: forceReseed);
 
+      // Si un reseed a été forcé, réinitialiser le flag pour éviter de reseed à chaque démarrage
+      if (forceReseed) {
+        await prefs.setBool('forceReseed', false);
+        print("ℹ️ 'forceReseed' réinitialisé à false après le reseed.");
+      }
+
+      // ✅ NOUVEAU: Vérifier si l'utilisateur est déjà connecté
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      if (authProvider.isAuthenticated && authProvider.currentUser != null) {
+        print('✅ Utilisateur déjà connecté: ${authProvider.currentUser!.name}');
+        print('🎯 Rôle: ${authProvider.currentUser!.currentRole}');
+
+        // Rediriger selon le rôle
+        if (!mounted) return;
+        if (authProvider.currentUser!.currentRole == 'supplier') {
+          print('➡️ Navigation Supplier → Dashboard');
+          Navigator.of(context).pushReplacementNamed('/supplier/dashboard');
+        } else {
+          print('➡️ Navigation Consumer → Home');
+          Navigator.of(context).pushReplacementNamed('/consumer/home');
+        }
+        return;
+      }
+
+      // Sinon, vérifier onboarding
+      final hasSeenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
       print('📱 hasSeenOnboarding: $hasSeenOnboarding');
 
       if (!mounted) return;
 
       if (hasSeenOnboarding) {
-        // Aller directement à la sélection de rôle ou home
+        // Aller directement à la sélection de rôle
         print('➡️ Navigation vers RoleSelection');
         Navigator.of(context).pushReplacementNamed('/role-selection');
       } else {

@@ -84,20 +84,27 @@ class _SignupScreenState extends State<SignupScreen> {
 
       print('✅ Inscription réussie');
 
+      if (!mounted) return;
+
       // Afficher message de succès
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Compte créé avec succès !'),
           backgroundColor: Colors.green,
+          duration: Duration(seconds: 1),
         ),
       );
 
       // Navigation selon le rôle
       final user = authProvider.currentUser;
+      print('📊 Redirection après signup - currentRole: ${user?.currentRole}');
+
       if (user != null) {
-        if (user.role == 'consumer') {
+        if (user.currentRole == 'consumer') {
+          print('🏠 Redirection vers ConsumerHomeScreen');
           Navigator.of(context).pushReplacementNamed('/consumer/home');
-        } else if (user.role == 'supplier') {
+        } else if (user.currentRole == 'supplier') {
+          print('🏪 Redirection vers SupplierDashboardScreen');
           Navigator.of(context).pushReplacementNamed('/supplier/dashboard');
         }
       }

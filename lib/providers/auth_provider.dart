@@ -77,13 +77,31 @@ class AuthProvider extends ChangeNotifier {
       location: location,
     );
 
-    _isLoading = false;
-
     if (error == null) {
-      print('✅ Inscription réussie');
-      _errorMessage = null;
-      notifyListeners();
-      return true;
+      // Inscrip réussie, se connecter automatiquement
+      print('✅ Création compte réussie, connexion automatique...');
+      String? loginError = await _authService.signIn(
+        email: email,
+        password: password,
+      );
+
+      if (loginError == null) {
+        // Connexion réussie, charger les données
+        final uid = _authService.currentUserId;
+        if (uid != null) {
+          await loadUserData(uid);
+        }
+
+        print('✅ Inscription et connexion réussies');
+        _errorMessage = null;
+        notifyListeners();
+        return true;
+      } else {
+        print('❌ Erreur lors de la connexion après inscription: $loginError');
+        _errorMessage = loginError;
+        notifyListeners();
+        return false;
+      }
     } else {
       print('❌ Erreur inscription: $error');
       _errorMessage = error;
@@ -110,6 +128,18 @@ class AuthProvider extends ChangeNotifier {
       if (user != null) {
         await loadUserData(user.uid);
         print('✅ Données utilisateur chargées');
+
+        // 🏪 Si supplier, créer le profil s'il n'existe pas
+        if (_currentUser?.currentRole == 'supplier') {
+          print('🏪 Vérification profil supplier...');
+          await _authService.ensureSupplierProfileExists(
+            user.uid,
+            _currentUser!.name,
+            _currentUser!.email,
+            _currentUser!.phone,
+            location: _currentUser!.location?.toMap(),
+          );
+        }
       } else {
         print('❌ Utilisateur Firebase introuvable');
         _errorMessage = "Erreur lors de la récupération des données";
